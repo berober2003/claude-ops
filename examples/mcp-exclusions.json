@@ -1,0 +1,5 @@
+{
+  "_comment": "Keys are workspace folder names. Values are MCP server names to keep OUT of that workspace.",
+  "workspace-one": ["restaurant-pos", "scheduling"],
+  "workspace-two": []
+}
