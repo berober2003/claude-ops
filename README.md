@@ -1,81 +1,91 @@
 # claude-ops
 
-The operating layer I run Claude Code on. Not a framework — a small set of
-scripts and hard-won rules extracted from a real setup: three workspaces, 20+
-MCP servers, and a fleet of unattended jobs that run my day whether I'm at the
-keyboard or not.
+The operating system I run Claude Code on. Not the code it writes — the
+harness around it: which model gets which job, how big work gets delegated
+and verified, how research layers its sources, how skills turn procedures
+into one-sentence requests, and how unattended jobs run without silently
+rotting. Extracted from a real setup: three workspaces, ~25 skills, 20+ MCP
+servers, and an automation fleet that runs my day whether I'm at the keyboard
+or not.
 
-Everything here exists because something broke. The comments say what broke.
+Everything here exists because something broke or burned money. The docs say
+what.
 
-## What's here
+## The system
 
-### `sync-mcp-servers.py` — one master MCP config, mirrored everywhere
+### [Model & Effort Routing](docs/model-routing.md)
 
-Claude Code reads MCP servers per-workspace. If you work across multiple
-workspaces, keeping their `.mcp.json` files in sync by hand fails within a
-week. This script makes `~/.claude.json` the single source of truth:
+Route by task shape, not habit. Frontier models for strategy, synthesis, and
+final review — the two points where intelligence compounds. Mid-tier models
+for executing written plans. Small models for mechanical work. Includes the
+session-choice test (job legibility), the bridge rule (frontier sessions
+write plans literal enough for cheap models to execute), subagent tiering,
+effort levels, and routing cards for recurring artifacts.
 
-- Define every MCP server once, in the master file.
-- List your workspaces in `~/.claude/workspaces.json`.
-- Scope servers per workspace with `~/.claude/mcp-exclusions.json` (your
-  restaurant POS server doesn't belong in your day-job workspace).
-- Run it from a SessionStart hook so it self-heals every session.
+### [Delegation & the Review Gate](templates/delegation-contract.md)
 
-It also defuses a nasty trap: an *empty* `enabledMcpjsonServers: []` array in
-`~/.claude.json` reads as "the user trusted zero servers" and silently disables
-every MCP in that workspace. This cost me weeks of confusion. The script scrubs
-it on every run.
+Big autonomous builds get a filled contract — outcome with a machine-checkable
+done-condition command, boundaries, hard stops, verification cadence — and
+end at the [review gate](agents/review-gate.md): a fresh-context reviewer
+that never trusts the builder's summary, audits every "done" claim for
+evidence, runs the done-condition command itself, and returns SHIP or a
+file-anchored FIX-LIST. The gate must never be the session that built. That's
+the whole point.
 
-```jsonc
-// ~/.claude/settings.json
-{
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "python3 ~/.claude/sync-mcp-servers.py" }] }
-    ]
-  }
-}
-```
+### [Compound Engineering — Always On](docs/compound-engineering.md)
 
-### `mcp-health-check.sh` — catch silent MCP failures at startup
+Every unit of work improves the system that does the work. The
+brainstorm → plan → work → review → compound loop runs on all non-trivial dev
+tasks as a standing directive (via Every's
+[compound-engineering plugin](https://github.com/EveryInc/compound-engineering)),
+with 80% of the effort in planning and review. The compound step — encoding
+lessons where future sessions read them — is the one most people skip and the
+reason the whole thing works.
 
-Derives the expected server set from the workspace's own `.mcp.json` (minus
-exclusions), compares against `claude mcp list`, and reports connected / needs
-auth / failed / missing. Two details earned their keep:
+### [The Research Stack](docs/research-stack.md)
 
-- If the check itself can't run (timeout, bad exit, unparseable output), it
-  says exactly that instead of reporting every server down. A broken check
-  that cries "all failed" trains you to ignore it.
-- Status is matched on words, not glyphs. There are two different checkmark
-  codepoints (✓ U+2713 vs ✔ U+2714), and matching the wrong one once counted
-  every healthy server as failed.
+Layered sources in order of what each is good at: curated expert library →
+your own knowledge base → Perplexity → Firecrawl → raw web search. Research
+agents run on cheap models; the frontier model gets the synthesis. Every
+public-facing claim carries a verified source. Research is a durable asset,
+saved where reruns can diff instead of redo.
 
-### `docs/job-contract.md` — rules for unattended jobs
+### [Skills Architecture](docs/skills-architecture.md)
 
-Nine rules for running launchd/cron/headless-model jobs that don't silently
-rot: local-canonical paths (cloud-sync folders deadlock background jobs), one
-wrapper with timeout + lockfile + guaranteed terminal status, "success means
-delivery, not exit 0", quota-hit ≠ failure, and injection containment for any
-model job that reads third-party content. Each rule is a postmortem compressed
-to a paragraph.
+~25 skills as a library, not a pile: model-agnostic specs, descriptions
+written as triggers, pipelines with human gates encoded in the skill text
+itself, and standing directives for the ones that apply to everything.
 
-## Setup
+### [The Job Contract](docs/job-contract.md)
 
-```bash
-git clone https://github.com/berober2003/claude-ops
-cp claude-ops/sync-mcp-servers.py claude-ops/mcp-health-check.sh ~/.claude/
-cp claude-ops/examples/workspaces.json ~/.claude/workspaces.json      # edit paths
-cp claude-ops/examples/mcp-exclusions.json ~/.claude/mcp-exclusions.json  # edit scoping
-python3 ~/.claude/sync-mcp-servers.py
-```
+Nine rules for unattended automation (launchd/cron/headless model runs):
+local-canonical paths, one wrapper with timeout + lockfile + guaranteed
+terminal status, "success means delivery, not exit 0", quota-hit ≠ failure,
+injection containment for model jobs reading third-party content. Each rule
+is a postmortem compressed to a paragraph.
 
-Requirements: macOS or Linux, Python 3.9+, Claude Code CLI.
+### [MCP Management](mcp/)
+
+The plumbing layer: [`sync-mcp-servers.py`](mcp/sync-mcp-servers.py) makes
+`~/.claude.json` the single source of truth across every workspace (with
+per-workspace scoping, and a fix for the empty-array trap that silently
+disables all MCPs), and [`mcp-health-check.sh`](mcp/mcp-health-check.sh)
+catches silent server failures at session start without ever crying wolf.
+
+## The one meta-rule
+
+Encode behavior in the harness, not in your memory. A preference stated in
+chat evaporates; a directive in CLAUDE.md, a trigger-worded skill, a hook, or
+a contract template compounds. After any correction, the lesson gets written
+into the config the same session — the goal is a system that never makes the
+same mistake twice, even when you forget you ever made it once.
 
 ## Who's behind this
 
-I'm [Ben Roberts](https://www.benroberts.ai) — CMTO by day, building an AI-run
-operating layer for everything else. This repo is the infrastructure slice of
+I'm [Ben Roberts](https://www.benroberts.ai) — CMTO by day, building an
+AI-run operating layer for everything else. This repo is the harness slice of
 that. The decision framework it feeds is the
-[B4 Index](https://www.benroberts.ai/explore/).
+[B4 Index](https://www.benroberts.ai/explore/); the write-ups are in
+[The Build Report](https://www.benroberts.ai/newsletter/).
 
 MIT licensed. Issues and PRs welcome, especially your own failure modes.
