@@ -13,14 +13,18 @@ what.
 
 ## The system
 
-### [Model & Effort Routing](docs/model-routing.md)
+### [Model & Effort Routing](routing/) — installable kit
 
 Route by task shape, not habit. Frontier models for strategy, synthesis, and
 final review — the two points where intelligence compounds. Mid-tier models
-for executing written plans. Small models for mechanical work. Includes the
-session-choice test (job legibility), the bridge rule (frontier sessions
-write plans literal enough for cheap models to execute), subagent tiering,
-effort levels, and routing cards for recurring artifacts.
+for executing written plans. Small models for mechanical work. This one ships
+as a five-minute installable kit, the same one I hand to coworkers:
+[`routing/ONBOARDING.md`](routing/ONBOARDING.md) (setup),
+[`routing/POLICY.md`](routing/POLICY.md) (the always-loaded policy block you
+paste into `~/.claude/CLAUDE.md`), and
+[`routing/OPERATING-STRATEGY.md`](routing/OPERATING-STRATEGY.md) (the full
+manual: the session-choice test, the bridge rule, subagent tiering, effort
+levels, routing cards).
 
 ### [Delegation & the Review Gate](templates/delegation-contract.md)
 
