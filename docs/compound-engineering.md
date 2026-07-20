@@ -16,7 +16,7 @@ Every non-trivial dev task runs this loop:
    into a right-sized requirements doc.
 2. **Plan** — a structured implementation plan before any code. Written to the
    bridge rule: literal enough for a cheaper model to execute (see
-   `model-routing.md`).
+   `../routing/POLICY.md`).
 3. **Work** — execute the plan with quality checks.
 4. **Review** — completed work reviewed against the plan, not against vibes.
 5. **Compound** — the step most people skip and the one that names the whole
