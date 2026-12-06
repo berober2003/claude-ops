@@ -1,95 +1,81 @@
 # claude-ops
 
-The operating system I run Claude Code on. Not the code it writes — the
-harness around it: which model gets which job, how big work gets delegated
-and verified, how research layers its sources, how skills turn procedures
-into one-sentence requests, and how unattended jobs run without silently
-rotting. Extracted from a real setup: three workspaces, ~25 skills, 20+ MCP
-servers, and an automation fleet that runs my day whether I'm at the keyboard
-or not.
+The setup I run Claude Code on. Not the code it writes, the harness around it: which model gets which job, how a big build gets handed off and checked, how research picks its sources, and how unattended jobs run without quietly rotting.
 
-Everything here exists because something broke or burned money. The docs say
-what.
+It's mostly Markdown you can read in a few minutes, plus two small scripts. Written for people who already use Claude Code daily and have started to feel the cost, the drift, or the "it said done and it wasn't" problem.
 
-## The system
+Everything here exists because something broke or burned money. The docs say what.
 
-### [Model & Effort Routing](routing/) — installable kit
+## Try it in 5 minutes: the review gate
 
-Route by task shape, not habit. Frontier models for strategy, synthesis, and
-final review — the two points where intelligence compounds. Mid-tier models
-for executing written plans. Small models for mechanical work. This one ships
-as a five-minute installable kit, the same one I hand to coworkers:
-[`routing/ONBOARDING.md`](routing/ONBOARDING.md) (setup),
-[`routing/POLICY.md`](routing/POLICY.md) (the always-loaded policy block you
-paste into `~/.claude/CLAUDE.md`), and
-[`routing/OPERATING-STRATEGY.md`](routing/OPERATING-STRATEGY.md) (the full
-manual: the session-choice test, the bridge rule, subagent tiering, effort
-levels, routing cards).
+The smallest piece that does something on its own is the `review-gate` agent: a reviewer that starts with fresh context, never trusts the builder's summary, runs your done-condition command itself, and answers SHIP or a numbered FIX-LIST.
 
-### [Delegation & the Review Gate](templates/delegation-contract.md)
+```
+git clone https://github.com/berober2003/claude-ops
+cd claude-ops
+mkdir -p ~/.claude/agents
+cp agents/review-gate.md ~/.claude/agents/
+```
 
-Big autonomous builds get a filled contract — outcome with a machine-checkable
-done-condition command, boundaries, hard stops, verification cadence — and
-end at the [review gate](agents/review-gate.md): a fresh-context reviewer
-that never trusts the builder's summary, audits every "done" claim for
-evidence, runs the done-condition command itself, and returns SHIP or a
-file-anchored FIX-LIST. The gate must never be the session that built. That's
-the whole point.
+1. Open `~/.claude/agents/review-gate.md` and check the `model:` line. It says `opus`. Set it to the best model you have.
+2. Start a Claude Code session in any repo where you just finished some work, and say: `Run the review-gate agent on my last commit. The done condition is: <a test script or make target in this repo>.`
+3. Read the verdict. It has to run your command and quote the exit code before it's allowed to say SHIP. No command, and it reports that as a defect instead of passing you.
 
-### [Compound Engineering — Always On](docs/compound-engineering.md)
+The command must be a script or standard target that lives in the repo (`pytest`, `npm test`, `make check`). The gate refuses inline shell pasted from a document, on purpose.
 
-Every unit of work improves the system that does the work. The
-brainstorm → plan → work → review → compound loop runs on all non-trivial dev
-tasks as a standing directive (via Every's
-[compound-engineering plugin](https://github.com/EveryInc/compound-engineering)),
-with 80% of the effort in planning and review. The compound step — encoding
-lessons where future sessions read them — is the one most people skip and the
-reason the whole thing works.
+Want the whole routing loop? Paste [`routing/POLICY.md`](routing/POLICY.md) into your `~/.claude/CLAUDE.md` and follow [`routing/ONBOARDING.md`](routing/ONBOARDING.md).
 
-### [The Research Stack](docs/research-stack.md)
+## How the pieces fit
 
-Layered sources in order of what each is good at: curated expert library →
-your own knowledge base → Perplexity → Firecrawl → raw web search. Research
-agents run on cheap models; the frontier model gets the synthesis. Every
-public-facing claim carries a verified source. Research is a durable asset,
-saved where reruns can diff instead of redo.
+```mermaid
+flowchart LR
+    C[Delegation contract<br/>outcome + done-condition command] --> P[Frontier model<br/>writes a literal plan]
+    P --> E[Cheaper models<br/>execute the plan]
+    E --> G[Review gate<br/>fresh context, runs the command]
+    G -->|SHIP| L[Compound step<br/>write the lesson down]
+    G -->|FIX-LIST| E
+    L -.->|better CLAUDE.md, skills, contracts| C
+```
 
-### [Skills Architecture](docs/skills-architecture.md)
+The expensive model plans and judges. Cheaper ones do the middle. The gate is never the session that built the work. Then the lesson goes into the config so the next session starts smarter.
 
-~25 skills as a library, not a pile: model-agnostic specs, descriptions
-written as triggers, pipelines with human gates encoded in the skill text
-itself, and standing directives for the ones that apply to everything.
+## What's in the repo
 
-### [The Job Contract](docs/job-contract.md)
+| Path | What it is |
+|---|---|
+| [`agents/review-gate.md`](agents/review-gate.md) | The installable reviewer agent. |
+| [`templates/delegation-contract.md`](templates/delegation-contract.md) | The brief for handing off a big build: outcome, boundaries, hard stops, verification. |
+| [`templates/review-gate.md`](templates/review-gate.md) | The gate prompt the agent file is built from. |
+| [`routing/POLICY.md`](routing/POLICY.md) | Short always-loaded model and effort routing policy. |
+| [`routing/OPERATING-STRATEGY.md`](routing/OPERATING-STRATEGY.md) | The longer manual behind it: which session to open, subagent tiering, effort levels. |
+| [`routing/ONBOARDING.md`](routing/ONBOARDING.md) | Setup steps for a team. |
+| [`docs/compound-engineering.md`](docs/compound-engineering.md) | Brainstorm, plan, work, review, compound, run as a standing directive. |
+| [`docs/research-stack.md`](docs/research-stack.md) | Layered research sources, cheap models for the digging. |
+| [`docs/skills-architecture.md`](docs/skills-architecture.md) | How I organize skills so a procedure becomes one sentence. |
+| [`docs/job-contract.md`](docs/job-contract.md) | Nine rules for unattended jobs (launchd, cron, headless runs). |
+| [`mcp/sync-mcp-servers.py`](mcp/sync-mcp-servers.py) | Keeps one master MCP list in sync across every workspace. |
+| [`mcp/mcp-health-check.sh`](mcp/mcp-health-check.sh) | Session-start check for MCP servers that failed silently. |
 
-Nine rules for unattended automation (launchd/cron/headless model runs):
-local-canonical paths, one wrapper with timeout + lockfile + guaranteed
-terminal status, "success means delivery, not exit 0", quota-hit ≠ failure,
-injection containment for model jobs reading third-party content. Each rule
-is a postmortem compressed to a paragraph.
+The two MCP scripts are macOS and Linux friendly, Python 3 and bash, no dependencies. To see the sync script work, copy `mcp/examples/workspaces.json` to `~/.claude/workspaces.json`, point it at your own folders, and run `python3 mcp/sync-mcp-servers.py`.
 
-### [MCP Management](mcp/)
+## The ideas, briefly
 
-The plumbing layer: [`sync-mcp-servers.py`](mcp/sync-mcp-servers.py) makes
-`~/.claude.json` the single source of truth across every workspace (with
-per-workspace scoping, and a fix for the empty-array trap that silently
-disables all MCPs), and [`mcp-health-check.sh`](mcp/mcp-health-check.sh)
-catches silent server failures at session start without ever crying wolf.
+**Route by task shape.** Frontier model for the plan and the verdict, mid-tier for executing a written plan, small models for sorting and extraction.
 
-## The one meta-rule
+**Plans a cheaper model can execute.** Exact paths, named error behavior, a check per unit. If the plan needs the author in the room, it isn't done.
 
-Encode behavior in the harness, not in your memory. A preference stated in
-chat evaporates; a directive in CLAUDE.md, a trigger-worded skill, a hook, or
-a contract template compounds. After any correction, the lesson gets written
-into the config the same session — the goal is a system that never makes the
-same mistake twice, even when you forget you ever made it once.
+**The gate is a different session.** Self-review misses what fresh eyes catch. The gate runs the check itself instead of reading the summary.
 
-## Who's behind this
+**Unattended jobs get a contract.** A timeout, a lockfile, a terminal status on every exit path, and "success means the artifact landed", not "exit 0".
 
-I'm [Ben Roberts](https://www.benroberts.ai) — CMTO by day, building an
-AI-run operating layer for everything else. This repo is the harness slice of
-that. The decision framework it feeds is the
-[B4 Index](https://www.benroberts.ai/explore/); the write-ups are in
-[The Build Report](https://www.benroberts.ai/newsletter/).
+**Encode behavior in the harness.** A preference stated in chat evaporates. One written into CLAUDE.md, a skill, a hook or a contract template keeps working.
+
+## What this is not
+
+It's one person's setup, written down. The routing tiers assume model names that will change, so the roles matter more than the names. Some docs mention tools I use (a particular research stack, launchd on macOS) that you may not. Take what fits.
+
+## Author
+
+[Ben Roberts](https://www.benroberts.ai). Operator, AI builder, strategist. The decision framework this feeds is the [B4 Index](https://www.benroberts.ai/explore/), and the write-ups are in [The Build Report](https://www.benroberts.ai/newsletter/). These are my own practices and views.
 
 MIT licensed. Issues and PRs welcome, especially your own failure modes.

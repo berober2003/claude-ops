@@ -43,7 +43,7 @@ What ~25 skills look like when they're a system — mine group into six shapes:
 - **Creative generation** — image generation (with per-model routing and the
   hard rule that any in-image text is spelled verbatim in the prompt or
   composited in code), video rendering, print collateral.
-- **Voice and quality** — a humanizer that strips AI writing tells, grounded
+- **Voice and quality** — a voice skill and lint that catch AI writing tells, grounded
   in a corpus of my actual writing from years before LLMs existed. The
   anti-model matters as much as the model: AI-imitations of your voice are
   worse anchors than nothing.

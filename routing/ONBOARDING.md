@@ -22,7 +22,7 @@ You put the expensive model only where thinking compounds (the plan, the verdict
 | `templates/delegation-contract.md` | The 10-field brief for handing off a big build. |
 | `templates/review-gate.md` | The authoritative review-gate prompt. |
 | `agents/review-gate.md` | The installable reviewer agent (fresh context, frontier tier). |
-| `OPERATING-STRATEGY.md` | The full manual: when to use which session, subagent tiering, the gate walkthrough, effort levels. |
+| `routing/OPERATING-STRATEGY.md` | The full manual: when to use which session, subagent tiering, the gate walkthrough, effort levels. |
 
 ## Install (per person, once)
 
@@ -36,7 +36,7 @@ You put the expensive model only where thinking compounds (the plan, the verdict
 
 3. **Keep the templates handy.** Copy the `templates/` folder somewhere you'll find it (e.g. `~/.claude/templates/`), or just open them from this repo when you need them. They're reference docs you paste from, not auto-loaded.
 
-4. **Read `OPERATING-STRATEGY.md` once.** It's short and it's the part that actually changes how you work.
+4. **Read `routing/OPERATING-STRATEGY.md` once.** It's short and it's the part that actually changes how you work.
 
 > Project-level alternative: instead of your personal `~/.claude/`, you can drop `agents/review-gate.md` and the policy into a project's `.claude/` directory. Then anyone who opens that repo inherits the loop automatically — good for shared codebases.
 
